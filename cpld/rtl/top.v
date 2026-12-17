@@ -101,8 +101,9 @@ wire port_fffd      = zxa[15:14] == 2'b11  && zxa[3:0] == 4'b1101 && ym_ena;
 wire port_fffd_full = zxa[15:13] == 3'b111 && zxa[3:0] == 4'b1101 && ym_ena; // required for compatibility with #dffd port
 reg ym_chip_sel, ym_get_stat;
 wire ym_a0 = (~zxrd_n & zxa[14] & ~ym_get_stat) | (~zxwr_n & ~zxa[14]);
-assign ym1_cs_n = ~(~ym_chip_sel && (port_bffd || port_fffd));
-assign ym2_cs_n = ~( ym_chip_sel && (port_bffd || port_fffd));
+wire ym_config_wr = port_fffd && ~zxwr_n && (zxd[7:4] == 4'b1111);
+assign ym1_cs_n = ~(~ym_chip_sel && (port_bffd || port_fffd) && ~ym_config_wr);
+assign ym2_cs_n = ~( ym_chip_sel && (port_bffd || port_fffd) && ~ym_config_wr);
 
 always @(posedge clk32 or negedge rst_n) begin
     if (!rst_n) begin
@@ -111,7 +112,7 @@ always @(posedge clk32 or negedge rst_n) begin
         fm1_ena <= 0;
         fm2_ena <= 0;
     end
-    else if (port_fffd && ioreq_wr && zxd[7:4] == 4'b1111) begin
+    else if (ym_config_wr && ioreq_wr) begin
         ym_chip_sel <= zxd[0];
         ym_get_stat <= ~zxd[1];
         fm1_ena <= zxd[2]? 1'b0 : 1'bz;
