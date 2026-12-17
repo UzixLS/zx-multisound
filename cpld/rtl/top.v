@@ -56,12 +56,10 @@ module zx_multisound(
 
 assign rstout_n = rst_n;
 
-// ZX Evolution masks /IORQ for some sound ports.
+// ZX Evolution masks /IORQ for some sound ports. GS uses /IORQ directly.
 wire ioreq0 = zxm1_n && zxmreq_n && (~zxrd_n || ~zxwr_n);
 reg ioreq = 0;
-reg ioreq_prev;
 always @(negedge clk32) begin
-    ioreq_prev <= ioreq;
     ioreq <= ioreq0;
 end
 wire ioreq_rd = ioreq && ~zxrd_n;
@@ -151,7 +149,7 @@ assign grst_n = rstout_n;
 reg gioreq, gioreq_prev;
 always @(posedge clk32) begin
     gioreq_prev <= gioreq;
-    gioreq <= giorq_n == 1'b0 && gm1_n == 1'b1;
+    gioreq <= ~giorq_n && gm1_n && (~grd_n || ~gwr_n);
 end
 
 reg [8:0] g_int_cnt;
@@ -178,15 +176,18 @@ end
 reg [7:0] gs_regdata, gs_regcmd;
 wire port_b3 = zxa[7:0] == 8'hB3 && gs_ena;
 wire port_bb = zxa[7:0] == 8'hBB && gs_ena;
+(* keep *) wire ioreq1 = zxm1_n && ~zxiorq_n;
+(* keep *) wire ioreq_port_b3 = ioreq1 && port_b3;
+(* keep *) wire ioreq_port_bb = ioreq1 && port_bb;
 always @(posedge clk32 or negedge rst_n) begin
     if (!rst_n) begin
         gs_regdata <= 0;
         gs_regcmd <= 0;
     end
     else begin
-        if (port_b3 && ioreq_wr)
+        if (ioreq_port_b3 && ~zxwr_n)
             gs_regdata <= zxd;
-        if (port_bb && ioreq_wr)
+        if (ioreq_port_bb && ~zxwr_n)
             gs_regcmd <= zxd;
     end
 end
@@ -227,30 +228,48 @@ wire gs_dac3_wr = gs_dac3_cs && ~grd_n;
 reg gs_flag_cmd, gs_flag_data;
 wire [7:0] gs_status = {gs_flag_data, 6'b111111, gs_flag_cmd};
 
-always @(posedge clk32 or negedge rst_n) begin
-    if (!rst_n)
-        gs_flag_data <= 1'b0;
-    else if (ioreq_rd && !ioreq_prev && port_b3)
-        gs_flag_data <= 1'b0;
-    else if (ioreq_wr && !ioreq_prev && port_b3)
-        gs_flag_data <= 1'b1;
-    else if (gioreq && !gioreq_prev && ga[3:0] == 4'h2)
-        gs_flag_data <= 1'b0;
-    else if (gioreq && !gioreq_prev && ga[3:0] == 4'h3)
-        gs_flag_data <= 1'b1;
-    else if (gioreq && !gioreq_prev && ga[3:0] == 4'hA)
-        gs_flag_data <= ~gs_reg00[0];
-end
+// Each pair is {ZX, GS}. The command pair is {send, acknowledge}.
+wire [1:0] gs_read_sel  = {ioreq_port_b3, (~giorq_n && gm1_n && (ga[3:0] == 4'h2))};
+wire [1:0] gs_write_sel = {ioreq_port_b3, (~giorq_n && gm1_n && (ga[3:0] == 4'h3))};
+wire [1:0] gs_cmd_sel   = {ioreq_port_bb, (~giorq_n && gm1_n && (ga[3:0] == 4'h5))};
+
+reg [1:0] gs_read_active,  gs_read_prev;
+reg [1:0] gs_write_active, gs_write_prev;
+reg [1:0] gs_cmd_active,   gs_cmd_prev;
+
+wire gs_read_done  = |(gs_read_prev  & ~gs_read_active);
+wire gs_write_done = |(gs_write_prev & ~gs_write_active);
+wire gs_cmd_sent, gs_cmd_ack;
+assign {gs_cmd_sent, gs_cmd_ack} = gs_cmd_prev & ~gs_cmd_active;
 
 always @(posedge clk32 or negedge rst_n) begin
-    if (!rst_n)
-        gs_flag_cmd <= 1'b0;
-    else if (ioreq_wr && !ioreq_prev && port_bb)
-        gs_flag_cmd <= 1'b1;
-    else if (gioreq && !gioreq_prev && ga[3:0] == 4'h5)
-        gs_flag_cmd <= 1'b0;
-    else if (gioreq && !gioreq_prev && ga[3:0] == 4'hB)
-        gs_flag_cmd <= vol3[5];
+    if (!rst_n) begin
+        {gs_read_active,  gs_read_prev}  <= 4'b0;
+        {gs_write_active, gs_write_prev} <= 4'b0;
+        {gs_cmd_active,   gs_cmd_prev}   <= 4'b0;
+        gs_flag_data <= 1'b0;
+        gs_flag_cmd  <= 1'b0;
+    end
+    else begin
+        gs_read_active  <= (gs_read_active  | gs_read_sel)  & {~zxrd_n, ~grd_n};
+        gs_write_active <= (gs_write_active | gs_write_sel) & {~zxwr_n, ~gwr_n};
+        gs_cmd_active   <= (gs_cmd_active   | gs_cmd_sel)   & {~zxwr_n, ~grd_n | ~gwr_n};
+
+        gs_read_prev  <= gs_read_active;
+        gs_write_prev <= gs_write_active;
+        gs_cmd_prev   <= gs_cmd_active;
+
+        // Simultaneous set and clear leave the flag unchanged.
+        if (gs_write_done ^ gs_read_done)
+            gs_flag_data <= gs_write_done;
+        else if (!gs_write_done && gioreq && !gioreq_prev && ga[3:0] == 4'hA)
+            gs_flag_data <= ~gs_reg00[0];
+
+        if (gs_cmd_sent ^ gs_cmd_ack)
+            gs_flag_cmd <= gs_cmd_sent;
+        else if (!gs_cmd_sent && gioreq && !gioreq_prev && ga[3:0] == 4'hB)
+            gs_flag_cmd <= vol3[5];
+    end
 end
 
 /* GS BUS CONTROLLER */
@@ -353,8 +372,8 @@ assign zxwait_n = 1'bz;
 assign zxiorqge_n = ~(zxm1_n && (port_fffd_full || port_bffd || port_b3 || port_bb));
 assign zxd =
     ~ard_n? ad :
-    ioreq_rd && port_b3? gs_reg_out :
-    ioreq_rd && port_bb? gs_status :
+    ioreq_port_b3 && ~zxrd_n? gs_reg_out :
+    ioreq_port_bb && ~zxrd_n? gs_status :
     8'bzzzzzzzz;
 
 
