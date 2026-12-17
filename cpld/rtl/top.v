@@ -209,14 +209,14 @@ always @(posedge clk32 or negedge rst_n) begin
 end
 
 /* GS DAC REGISTERS */
-reg gs_vol0_cs; always @(posedge clk32) gs_vol0_cs = ~giorq_n && ga[3:0] == 4'h6;
-reg gs_vol1_cs; always @(posedge clk32) gs_vol1_cs = ~giorq_n && ga[3:0] == 4'h7;
-reg gs_vol2_cs; always @(posedge clk32) gs_vol2_cs = ~giorq_n && ga[3:0] == 4'h8;
-reg gs_vol3_cs; always @(posedge clk32) gs_vol3_cs = ~giorq_n && ga[3:0] == 4'h9;
-reg gs_dac0_cs; always @(posedge clk32) gs_dac0_cs = ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd0;
-reg gs_dac1_cs; always @(posedge clk32) gs_dac1_cs = ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd1;
-reg gs_dac2_cs; always @(posedge clk32) gs_dac2_cs = ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd2;
-reg gs_dac3_cs; always @(posedge clk32) gs_dac3_cs = ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd3;
+reg gs_vol0_cs; always @(posedge clk32) gs_vol0_cs <= ~giorq_n && ga[3:0] == 4'h6;
+reg gs_vol1_cs; always @(posedge clk32) gs_vol1_cs <= ~giorq_n && ga[3:0] == 4'h7;
+reg gs_vol2_cs; always @(posedge clk32) gs_vol2_cs <= ~giorq_n && ga[3:0] == 4'h8;
+reg gs_vol3_cs; always @(posedge clk32) gs_vol3_cs <= ~giorq_n && ga[3:0] == 4'h9;
+reg gs_dac0_cs; always @(posedge clk32) gs_dac0_cs <= ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd0;
+reg gs_dac1_cs; always @(posedge clk32) gs_dac1_cs <= ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd1;
+reg gs_dac2_cs; always @(posedge clk32) gs_dac2_cs <= ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd2;
+reg gs_dac3_cs; always @(posedge clk32) gs_dac3_cs <= ~gmreq_n && ga[15:13] == 3'b011 && ga[9:8] == 2'd3;
 wire gs_vol0_wr = gs_vol0_cs && ~gwr_n;
 wire gs_vol1_wr = gs_vol1_cs && ~gwr_n;
 wire gs_vol2_wr = gs_vol2_cs && ~gwr_n;
@@ -315,15 +315,14 @@ always @(posedge clk32 or negedge rst_n) begin
         dac3 <= 0;
     end
     else begin
-        // quartus bug(?): without second condition inside "IF" expression incorrect design may be generated
-        if (sd_dac0_wr && !gs_dac0_wr) dac0 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        else if           (gs_dac0_wr) dac0 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        if (sd_dac1_wr && !gs_dac1_wr) dac1 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        else if           (gs_dac1_wr) dac1 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        if (sd_dac2_wr && !gs_dac2_wr) dac2 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        else if           (gs_dac2_wr) dac2 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        if (sd_dac3_wr && !gs_dac3_wr) dac3 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        else if           (gs_dac3_wr) dac3 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        if      (gs_dac0_wr) dac0 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        else if (sd_dac0_wr) dac0 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        if      (gs_dac1_wr) dac1 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        else if (sd_dac1_wr) dac1 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        if      (gs_dac2_wr) dac2 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        else if (sd_dac2_wr) dac2 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        if      (gs_dac3_wr) dac3 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        else if (sd_dac3_wr) dac3 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
     end
 end
 
