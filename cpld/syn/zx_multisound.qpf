@@ -27,6 +27,5 @@ DATE = "17:02:11  April 03, 2024"
 
 # Revisions
 
-PROJECT_REVISION = "rev_A1_2mb"
 PROJECT_REVISION = "rev_A1"
 PROJECT_REVISION = "rev_A"

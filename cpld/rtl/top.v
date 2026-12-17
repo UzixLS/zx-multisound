@@ -258,17 +258,11 @@ end
 
 /* GS BUS CONTROLLER */
 assign grom_n = (~gmreq_n && ((ga[15:14] == 2'b00) || (ga[15] && gs_page == 0)))? 1'b0 : 1'b1;
-`ifdef GS_RAM_2MB
-    assign gram1_n = (~gmreq_n && grom_n && ((gs_page[5:4] == 2'd0) || ~ga[15]))? 1'b0 : 1'b1;
-    assign gram2_n = (~gmreq_n && grom_n &&  (gs_page[5:4] == 2'd1) &&  ga[15] )? 1'b0 : 1'b1;
-    assign gram3_n = (~gmreq_n && grom_n &&  (gs_page[5:4] == 2'd2) &&  ga[15] )? 1'b0 : 1'b1;
-    assign gram4_n = (~gmreq_n && grom_n &&  (gs_page[5:4] == 2'd3) &&  ga[15] )? 1'b0 : 1'b1;
-`else
-    assign gram1_n = (~gmreq_n && grom_n && (~gs_page[4] || ~ga[15]))? 1'b0 : 1'b1;
-    assign gram2_n = (~gmreq_n && grom_n &&   gs_page[4] &&  ga[15] )? 1'b0 : 1'b1;
-    assign gram3_n = 1'b1;
-    assign gram4_n = 1'b1;
-`endif
+wire [1:0] gs_ram = {gs_page[5] ^ (gs_page[4:0] == 5'd0), gs_page[4]};
+assign gram1_n = (~gmreq_n && grom_n && ((gs_ram == 2'd0) || ~ga[15]))? 1'b0 : 1'b1;
+assign gram2_n = (~gmreq_n && grom_n &&  (gs_ram == 2'd1) &&  ga[15] )? 1'b0 : 1'b1;
+assign gram3_n = (~gmreq_n && grom_n &&  (gs_ram == 2'd2) &&  ga[15] )? 1'b0 : 1'b1;
+assign gram4_n = (~gmreq_n && grom_n &&  (gs_ram == 2'd3) &&  ga[15] )? 1'b0 : 1'b1;
 assign gma = (ga[15] == 1'b0)? 4'b0001 : gs_page[3:0];
 assign gd =
     (~giorq_n && ~grd_n && ga[3:0] == 4'h4)? gs_status :
