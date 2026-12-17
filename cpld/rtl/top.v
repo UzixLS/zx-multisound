@@ -56,27 +56,23 @@ module zx_multisound(
 
 assign rstout_n = rst_n;
 
-// iorq_n are useless in zxevo :(
-// so we're detecting iorq_n cycle by rd_n/wr_n signal asserted without m1_n/mreq_n
-reg ioreq, ioreq_prev;
+// ZX Evolution masks /IORQ for some sound ports.
+wire ioreq0 = zxm1_n && zxmreq_n && (~zxrd_n || ~zxwr_n);
+reg ioreq = 0;
+reg ioreq_prev;
 always @(negedge clk32) begin
     ioreq_prev <= ioreq;
-    // ioreq <= zxiorq_n == 1'b0 && zxm1_n == 1'b1 && zxdos_n == 1'b1 && zxiodos_n == 1'b1;
-    ioreq <= zxm1_n == 1'b1 && zxmreq_n == 1'b1 && (zxrd_n == 1'b0 || zxwr_n == 1'b0);
+    ioreq <= ioreq0;
 end
-wire ioreq_rd = ioreq && zxrd_n == 1'b0;
-wire ioreq_wr = ioreq && zxwr_n == 1'b0;
+wire ioreq_rd = ioreq && ~zxrd_n;
+wire ioreq_wr = ioreq && ~zxwr_n;
 
 // dos_n are useless in zxevo :(
 // so we're just lock some ports access when instruction has been fetched from rom
-reg rom_m1_access;
-always @(negedge clk32 or negedge rst_n) begin
-    if (!rst_n)
-        rom_m1_access <= 0;
-    else if (zxm1_n == 0)
-        rom_m1_access <= zxa[15:14] == 2'b00;
+reg rom_m1_access = 0;
+always @(negedge clk32) begin
+    rom_m1_access <= zxm1_n? rom_m1_access : (zxa[15:14] == 2'b00);
 end
-
 
 
 /* CONFIGURATION */
@@ -347,15 +343,15 @@ end
 
 
 /* BUS CONTROLLER */
-assign ard_n = ~ioreq_rd;
+assign ard_n = ~(ioreq_rd && port_fffd);
 assign awr_n = ~ioreq_wr;
-assign aa0 = zxa[1]? saa_a0 : ym_a0 ;
+assign aa0 = zxa[1]? saa_a0 : ym_a0;
 assign ad = ioreq_wr && (port_fffd || port_bffd || port_ff)? zxd : 8'bzzzzzzzz;
 
 assign zxwait_n = 1'bz;
-assign zxiorqge_n = (zxm1_n && (port_fffd_full || port_bffd || port_b3 || port_bb))? 1'b0 : 1'b1;
+assign zxiorqge_n = ~(zxm1_n && (port_fffd_full || port_bffd || port_b3 || port_bb));
 assign zxd =
-    ioreq_rd && port_fffd? ad :
+    ~ard_n? ad :
     ioreq_rd && port_b3? gs_reg_out :
     ioreq_rd && port_bb? gs_status :
     8'bzzzzzzzz;
