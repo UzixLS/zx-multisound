@@ -207,6 +207,7 @@ always @(posedge clk32 or negedge rst_n) begin
 end
 
 /* GS DAC REGISTERS */
+reg [5:0] vol0, vol1, vol2, vol3;
 reg gs_vol0_cs; always @(posedge clk32) gs_vol0_cs <= ~giorq_n && ga[3:0] == 4'h6;
 reg gs_vol1_cs; always @(posedge clk32) gs_vol1_cs <= ~giorq_n && ga[3:0] == 4'h7;
 reg gs_vol2_cs; always @(posedge clk32) gs_vol2_cs <= ~giorq_n && ga[3:0] == 4'h8;
@@ -302,7 +303,6 @@ wire sd_dac3_wr = sd_dac3_cs && ~zxwr_n;
 
 
 /* DAC */
-reg [5:0] vol0, vol1, vol2, vol3;
 always @(posedge clk32 or negedge rst_n) begin
     if (!rst_n) begin
         vol0 <= 0;
