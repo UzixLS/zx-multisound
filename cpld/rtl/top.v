@@ -124,8 +124,8 @@ assign ym_m = clk3_5;
 
 
 /* SAA1099 */
-wire port_ff = zxa[7:0] == 8'hFF && saa_ena && !rom_m1_access;
-assign saa_cs_n = ~(port_ff && ioreq_wr);
+wire port_ff = zxa[7:0] == 8'hFF && !rom_m1_access && saa_ena;
+assign saa_cs_n = ~port_ff;
 wire saa_a0 = zxa[8];
 
 wire port_fffd_saa = zxa[15:14] == 2'b11 && zxa[3:0] == 4'b1101 && saa_ena;
