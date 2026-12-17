@@ -158,7 +158,7 @@ always @(posedge clk32) begin
 end
 
 reg [8:0] g_int_cnt;
-wire g_int_reload = g_int_cnt[8:6] == 4'b101;
+wire g_int_reload = g_int_cnt == 9'd319;
 always @(posedge clk12 or negedge rst_n) begin
     if (!rst_n) begin
         g_int_cnt <= 0;
