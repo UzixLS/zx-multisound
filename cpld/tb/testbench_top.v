@@ -86,7 +86,6 @@ sine_dds tone(
 
 initial begin
     // Model the CPLD power-up state of the accumulators without reset inputs.
-    zx_multisound0.vol_cnt = 0;
     zx_multisound0.dac0_cnt = 0;
     zx_multisound0.dac1_cnt = 0;
     zx_multisound0.dac2_cnt = 0;

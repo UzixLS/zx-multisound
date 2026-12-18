@@ -58,12 +58,10 @@ assign rstout_n = rst_n;
 
 // ZX Evolution masks /IORQ for some sound ports. GS uses /IORQ directly.
 wire ioreq0 = zxm1_n && zxmreq_n && (~zxrd_n || ~zxwr_n);
-reg ioreq = 0;
+reg ioreq1 = 0;
 always @(negedge clk32) begin
-    ioreq <= ioreq0;
+    ioreq1 <= ioreq0;
 end
-wire ioreq_rd = ioreq && ~zxrd_n;
-wire ioreq_wr = ioreq && ~zxwr_n;
 
 // dos_n are useless in zxevo :(
 // so we're just lock some ports access when instruction has been fetched from rom
@@ -82,15 +80,13 @@ wire sd_ena  = cfg[3];
 
 /* CLOCKS */
 reg [5:0] clk3_5_cnt = 0;
-reg [1:0] clk8_cnt   = 0;
 reg [2:0] clk12_cnt  = 0;
 always @(posedge clk32) clk3_5_cnt <= clk3_5_cnt + 6'd7;
-always @(posedge clk32) clk8_cnt   <= clk8_cnt   + 1'b1;
-always @(posedge clk32) clk12_cnt  <= clk12_cnt  + 3'd3;
+always @(posedge clk32) clk12_cnt  <= {clk12_cnt[2],clk3_5_cnt[1:0]} + 3'd3; // Share low bits to save macrocells.
 wire clk3_5 = clk3_5_cnt[5];
-wire clk8   = clk8_cnt[1];
+wire clk8   = clk3_5_cnt[1];
 wire clk12  = clk12_cnt[2];
-wire clk16  = clk8_cnt[0];
+wire clk16  = clk3_5_cnt[0];
 
 
 /* TURBO SOUND FM */
@@ -98,10 +94,7 @@ wire port_bffd      = zxa[15:14] == 2'b10  && zxa[3:0] == 4'b1101 && ym_ena;
 wire port_fffd      = zxa[15:14] == 2'b11  && zxa[3:0] == 4'b1101 && ym_ena;
 wire port_fffd_full = zxa[15:13] == 3'b111 && zxa[3:0] == 4'b1101 && ym_ena; // required for compatibility with #dffd port
 reg ym_chip_sel, ym_get_stat;
-wire ym_a0 = (~zxrd_n & zxa[14] & ~ym_get_stat) | (~zxwr_n & ~zxa[14]);
 wire ym_config_wr = port_fffd && ~zxwr_n && (zxd[7:4] == 4'b1111);
-assign ym1_cs_n = ~(~ym_chip_sel && (port_bffd || port_fffd) && ~ym_config_wr);
-assign ym2_cs_n = ~( ym_chip_sel && (port_bffd || port_fffd) && ~ym_config_wr);
 
 always @(posedge clk32 or negedge rst_n) begin
     if (!rst_n) begin
@@ -110,7 +103,7 @@ always @(posedge clk32 or negedge rst_n) begin
         fm1_ena <= 0;
         fm2_ena <= 0;
     end
-    else if (ym_config_wr && ioreq_wr) begin
+    else if (ym_config_wr && ioreq1) begin
         ym_chip_sel <= zxd[0];
         ym_get_stat <= ~zxd[1];
         fm1_ena <= zxd[2]? 1'b0 : 1'bz;
@@ -123,7 +116,6 @@ assign ym_m = clk3_5;
 
 /* SAA1099 */
 wire port_ff = zxa[7:0] == 8'hFF && !rom_m1_access && saa_ena;
-assign saa_cs_n = ~port_ff;
 wire saa_a0 = zxa[8];
 
 wire port_fffd_saa = zxa[15:14] == 2'b11 && zxa[3:0] == 4'b1101 && saa_ena;
@@ -131,7 +123,7 @@ reg saa_clk_en;
 always @(posedge clk32 or negedge rst_n) begin
     if (!rst_n)
         saa_clk_en <= 0;
-    else if (port_fffd_saa && ioreq_wr && zxd[7:4] == 4'b1111)
+    else if (port_fffd_saa && ioreq1 && ~zxwr_n && zxd[7:4] == 4'b1111)
         saa_clk_en <= ~zxd[3];
 end
 
@@ -176,9 +168,9 @@ end
 reg [7:0] gs_regdata, gs_regcmd;
 wire port_b3 = zxa[7:0] == 8'hB3 && gs_ena;
 wire port_bb = zxa[7:0] == 8'hBB && gs_ena;
-(* keep *) wire ioreq1 = zxm1_n && ~zxiorq_n;
-(* keep *) wire ioreq_port_b3 = ioreq1 && port_b3;
-(* keep *) wire ioreq_port_bb = ioreq1 && port_bb;
+(* keep *) wire gs_ioreq = zxm1_n && ~zxiorq_n;
+(* keep *) wire ioreq_port_b3 = gs_ioreq && port_b3;
+(* keep *) wire ioreq_port_bb = gs_ioreq && port_bb;
 always @(posedge clk32 or negedge rst_n) begin
     if (!rst_n) begin
         gs_regdata <= 0;
@@ -343,14 +335,15 @@ always @(posedge clk32 or negedge rst_n) begin
 end
 
 reg vol0_en, vol1_en, vol2_en, vol3_en;
-reg [5:0] vol_cnt;
+reg [2:0] vol_hi = 0;
+wire [5:0] vol_cnt = {vol_hi,clk3_5_cnt[2:0]}; // Share low bits to save macrocells.
 reg [7:0] dac0_cnt, dac1_cnt, dac2_cnt, dac3_cnt;
 assign dac0_out = dac0_cnt[7]? dac0[7] : clk32;
 assign dac1_out = dac1_cnt[7]? dac1[7] : clk32;
 assign dac2_out = dac2_cnt[7]? dac2[7] : clk32;
 assign dac3_out = dac3_cnt[7]? dac3[7] : clk32;
 always @(posedge clk32) begin
-    vol_cnt <= vol_cnt + 6'd31;
+    vol_hi <= vol_hi + (clk3_5_cnt[2:0] == 0 ? 3'd3 : 3'd4);
     vol0_en <= (vol_cnt < vol0) || (&vol0);
     vol1_en <= (vol_cnt < vol1) || (&vol1);
     vol2_en <= (vol_cnt < vol2) || (&vol2);
@@ -363,10 +356,51 @@ end
 
 
 /* BUS CONTROLLER */
-assign ard_n = ~(ioreq_rd && port_fffd);
-assign awr_n = ~ioreq_wr;
-assign aa0 = zxa[1]? saa_a0 : ym_a0;
-assign ad = ioreq_wr && (port_fffd || port_bffd || port_ff)? zxd : 8'bzzzzzzzz;
+wire ad_read_port = port_fffd;
+reg ad_port;
+always @(negedge clk32)
+    ad_port <= ioreq1 && !zxwr_n && (port_ff || port_bffd || port_fffd);
+
+reg ad_prev, ad_busy, ad_cs, ad_wr, ad_last;
+wire [2:0] ad_slot = ~clk3_5_cnt[2:0]; // Reuse the divider to save macrocells.
+wire ad_write = ad_port && ~zxwr_n;
+wire ad_start = ad_write && !ad_prev && !ad_busy && !ym_config_wr;
+
+reg [7:0] ad_data;
+reg ad_saa, ad_a0;
+always @(posedge clk32)
+    if (ad_start) begin
+        ad_data <= zxd;
+        ad_saa  <= zxa[1];
+        ad_a0   <= zxa[1] ? saa_a0 : ~zxa[14];
+    end
+
+always @(posedge clk32 or negedge rst_n) begin
+    if (!rst_n)
+        {ad_prev, ad_busy, ad_cs, ad_wr, ad_last} <= 5'b0;
+    else begin
+        ad_prev <= ad_write;
+        if (ad_start) ad_busy <= 1;
+        case (ad_slot)
+            0: {ad_last, ad_cs} <= {ad_cs, ad_busy};
+            2: ad_wr <= ad_cs;
+            3: if (ad_last) ad_wr <= 0;
+            4: if (ad_last) ad_cs <= 0;
+            5: if (ad_last) {ad_busy, ad_last} <= 2'b0;
+        endcase
+    end
+end
+
+assign awr_n = ~ad_wr;
+(* keep *) wire ad_read = ioreq0 && ~zxrd_n && ad_read_port && !ad_busy;
+assign ard_n = ~ad_read;
+assign aa0 = ad_busy ? ad_a0 : ~ym_get_stat;
+assign ad = ad_busy ? ad_data : 8'bzzzzzzzz;
+
+wire ym_cs = ad_busy ? (ad_cs && !ad_saa) : (!zxrd_n && ad_read_port);
+assign ym1_cs_n = ~(ym_cs && !ym_chip_sel);
+assign ym2_cs_n = ~(ym_cs &&  ym_chip_sel);
+assign saa_cs_n = ~(ad_cs && ad_saa);
 
 assign zxwait_n = 1'bz;
 assign zxiorqge_n = ~(zxm1_n && (port_fffd_full || port_bffd || port_b3 || port_bb));
