@@ -169,5 +169,12 @@ set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
 set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"
 
+set_instance_assignment -name SLOW_SLEW_RATE ON -to ad[*]
+set_instance_assignment -name SLOW_SLEW_RATE ON -to aa0
+set_instance_assignment -name SLOW_SLEW_RATE ON -to awr_n
+set_instance_assignment -name SLOW_SLEW_RATE ON -to saa_cs_n
+set_instance_assignment -name SLOW_SLEW_RATE ON -to saa_clk
+set_instance_assignment -name SLOW_SLEW_RATE ON -to ym_m
+
 set_instance_assignment -name IMPLEMENT_AS_OUTPUT_OF_LOGIC_CELL ON -to port_fe
 set_location_assignment LC36 -to clk3_5_cnt[1]
