@@ -30,6 +30,7 @@ module zx_multisound(
     output saa_cs_n,
     output saa_clk,
     output midi_clk,
+    output reg beeper,
 
     input [15:0] ga,
     inout [7:0] gd,
@@ -72,11 +73,12 @@ end
 
 
 /* CONFIGURATION */
-wire ym_ena    = cfg[0];
-wire saa_ena   = cfg[1];
-wire gs_ena    = cfg[2];
-wire sd_ena    = cfg[3];
-wire covox_ena = cfg[4];
+wire ym_ena     = cfg[0];
+wire saa_ena    = cfg[1];
+wire gs_ena     = cfg[2];
+wire sd_ena     = cfg[3];
+wire covox_ena  = cfg[4];
+wire beeper_ena = cfg[4];
 
 
 /* CLOCKS */
@@ -88,6 +90,16 @@ wire clk3_5 = clk3_5_cnt[5];
 wire clk8   = clk3_5_cnt[1];
 wire clk12  = clk12_cnt[2];
 wire clk16  = clk3_5_cnt[0];
+
+
+/* BEEPER */
+wire port_fe = zxa[7:0] == 8'hFE && beeper_ena;
+always @(negedge clk32 or negedge rst_n) begin
+    if (!rst_n)
+        beeper <= 0;
+    else if (ioreq1 && ~zxwr_n && port_fe)
+        beeper <= zxd[4];
+end
 
 
 /* TURBO SOUND FM */

@@ -103,6 +103,7 @@ set_location_assignment PIN_60 -to dac3_out
 set_location_assignment PIN_61 -to dac2_out
 set_location_assignment PIN_62 -to dac1_out
 set_location_assignment PIN_63 -to dac0_out
+set_location_assignment PIN_69 -to beeper
 set_location_assignment PIN_70 -to gram4_n
 set_location_assignment PIN_71 -to gram3_n
 set_location_assignment PIN_72 -to zxmreq_n
@@ -168,4 +169,5 @@ set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
 set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"
 
-set_location_assignment LC133 -to ad_port
+set_instance_assignment -name IMPLEMENT_AS_OUTPUT_OF_LOGIC_CELL ON -to port_fe
+set_location_assignment LC36 -to clk3_5_cnt[1]

@@ -106,6 +106,7 @@ set_location_assignment PIN_62 -to dac1_out
 set_location_assignment PIN_63 -to dac0_out
 set_location_assignment PIN_69 -to ym_m
 set_location_assignment PIN_70 -to fm1_ena
+set_location_assignment PIN_71 -to beeper
 set_location_assignment PIN_74 -to aa0
 set_location_assignment PIN_75 -to ard_n
 set_location_assignment PIN_78 -to awr_n
@@ -167,3 +168,5 @@ set_global_assignment -name OPTIMIZE_HOLD_TIMING OFF
 set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
 set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"
+
+set_location_assignment LC244 -to ad_last
