@@ -72,10 +72,11 @@ end
 
 
 /* CONFIGURATION */
-wire ym_ena  = cfg[0];
-wire saa_ena = cfg[1];
-wire gs_ena  = cfg[2];
-wire sd_ena  = cfg[3];
+wire ym_ena    = cfg[0];
+wire saa_ena   = cfg[1];
+wire gs_ena    = cfg[2];
+wire sd_ena    = cfg[3];
+wire covox_ena = cfg[4];
 
 
 /* CLOCKS */
@@ -281,13 +282,14 @@ assign gd =
                                              {8{1'bz}} ;
 
 
-/* SOUNDRIVE */
+/* SOUNDRIVE & COVOX */
+wire port_fb = covox_ena && zxa[7:0] == 8'hFB;
 wire port_xf = sd_ena && zxa[7] == 1'b0 && zxa[5] == 1'b0 && zxa[3:0] == 4'hF && !rom_m1_access;
 wire [1:0] port_xf_chn = {zxa[6],zxa[4]};
-reg sd_dac0_cs; always @(posedge clk32) sd_dac0_cs <= ioreq0 && ~zxwr_n && port_xf && port_xf_chn == 2'd0;
-reg sd_dac1_cs; always @(posedge clk32) sd_dac1_cs <= ioreq0 && ~zxwr_n && port_xf && port_xf_chn == 2'd1;
-reg sd_dac2_cs; always @(posedge clk32) sd_dac2_cs <= ioreq0 && ~zxwr_n && port_xf && port_xf_chn == 2'd2;
-reg sd_dac3_cs; always @(posedge clk32) sd_dac3_cs <= ioreq0 && ~zxwr_n && port_xf && port_xf_chn == 2'd3;
+reg sd_dac0_cs; always @(posedge clk32) sd_dac0_cs <= ioreq0 && ~zxwr_n && (port_fb || (port_xf && port_xf_chn == 2'd0));
+reg sd_dac1_cs; always @(posedge clk32) sd_dac1_cs <= ioreq0 && ~zxwr_n && (port_fb || (port_xf && port_xf_chn == 2'd1));
+reg sd_dac2_cs; always @(posedge clk32) sd_dac2_cs <= ioreq0 && ~zxwr_n && (port_fb || (port_xf && port_xf_chn == 2'd2));
+reg sd_dac3_cs; always @(posedge clk32) sd_dac3_cs <= ioreq0 && ~zxwr_n && (port_fb || (port_xf && port_xf_chn == 2'd3));
 wire sd_dac0_wr = sd_dac0_cs && ~zxwr_n;
 wire sd_dac1_wr = sd_dac1_cs && ~zxwr_n;
 wire sd_dac2_wr = sd_dac2_cs && ~zxwr_n;
