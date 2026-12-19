@@ -337,14 +337,15 @@ always @(posedge clk32 or negedge rst_n) begin
         dac3 <= 0;
     end
     else begin
-        if      (gs_dac0_wr) dac0 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        else if (sd_dac0_wr) dac0 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        if      (gs_dac1_wr) dac1 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        else if (sd_dac1_wr) dac1 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        if      (gs_dac2_wr) dac2 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        else if (sd_dac2_wr) dac2 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
-        if      (gs_dac3_wr) dac3 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
-        else if (sd_dac3_wr) dac3 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        // quartus bug(?): without second condition inside "IF" expression incorrect design may be generated
+        if (sd_dac0_wr && !gs_dac0_wr) dac0 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        else if           (gs_dac0_wr) dac0 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        if (sd_dac1_wr && !gs_dac1_wr) dac1 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        else if           (gs_dac1_wr) dac1 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        if (sd_dac2_wr && !gs_dac2_wr) dac2 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        else if           (gs_dac2_wr) dac2 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
+        if (sd_dac3_wr && !gs_dac3_wr) dac3 <= (zxd[7]? zxd : {zxd[7],~zxd[6:0]});
+        else if           (gs_dac3_wr) dac3 <= ( gd[7]? gd  : { gd[7],~gd[6:0]});
     end
 end
 

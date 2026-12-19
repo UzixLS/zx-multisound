@@ -176,4 +176,6 @@ set_instance_assignment -name SLOW_SLEW_RATE ON -to saa_cs_n
 set_instance_assignment -name SLOW_SLEW_RATE ON -to saa_clk
 set_instance_assignment -name SLOW_SLEW_RATE ON -to ym_m
 
-set_location_assignment LC244 -to ad_last
+set_location_assignment LC200 -to dac2_cnt[1]
+set_location_assignment LC231 -to ad_last
+set_location_assignment LC135 -to ad_port
